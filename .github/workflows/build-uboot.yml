@@ -1,0 +1,51 @@
+name: Build PA317M U-Boot (hanwckf bl-mt798x)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "board/**"
+      - ".github/workflows/build-uboot.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout build project
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc-aarch64-linux-gnu flex bison libssl-dev \
+            device-tree-compiler python3 python3-dev python3-setuptools \
+            swig bc libgnutls28-dev uuid-dev qemu-user-static
+
+      - name: Clone hanwckf/bl-mt798x
+        run: |
+          git clone --depth 1 https://github.com/hanwckf/bl-mt798x.git src
+
+      - name: Add PA317M board files
+        run: |
+          cp board/mt7981-pa317m.dts src/uboot-mtk-20230718-09eda825/arch/arm/dts/mt7981-pa317m.dts
+          cp board/mt7981_pa317m_defconfig src/uboot-mtk-20230718-09eda825/configs/mt7981_pa317m_defconfig
+          cp board/mt7981_pa317m_atf_defconfig src/atf-20240117-bacca82a8/configs/mt7981_pa317m_defconfig
+
+      - name: Build U-Boot + ATF
+        working-directory: src
+        run: |
+          chmod +x build.sh
+          SOC=mt7981 BOARD=pa317m ./build.sh
+
+      - name: Show artifacts
+        run: |
+          ls -l src/output/
+          sha256sum src/output/* || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pa317m-uboot
+          path: src/output/*
+          if-no-files-found: error
