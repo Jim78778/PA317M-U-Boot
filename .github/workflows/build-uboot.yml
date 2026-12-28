@@ -39,6 +39,10 @@ jobs:
         run: |
           python3 board/pa317m_mtk_eth_phy_reset.py src/uboot-mtk-20230718-09eda825/drivers/net/mtk_eth.c
 
+      - name: Patch bootmenu for reset-button web failsafe
+        run: |
+          python3 board/pa317m_bootmenu_button.py src/uboot-mtk-20230718-09eda825/cmd/bootmenu.c
+
       - name: Build U-Boot + ATF
         working-directory: src
         run: |
