@@ -35,6 +35,10 @@ jobs:
           cp board/mt7981_pa317m_defconfig src/uboot-mtk-20230718-09eda825/configs/mt7981_pa317m_defconfig
           cp board/mt7981_pa317m_atf_defconfig src/atf-20240117-bacca82a8/configs/mt7981_pa317m_defconfig
 
+      - name: Patch mtk_eth to release PHY reset GPIO
+        run: |
+          python3 board/pa317m_mtk_eth_phy_reset.py src/uboot-mtk-20230718-09eda825/drivers/net/mtk_eth.c
+
       - name: Build U-Boot + ATF
         working-directory: src
         run: |
