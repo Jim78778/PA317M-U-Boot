@@ -7,6 +7,9 @@ on:
       - "board/**"
       - ".github/workflows/build-uboot.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -49,3 +52,20 @@ jobs:
           name: pa317m-uboot
           path: src/output/*
           if-no-files-found: error
+
+      - name: Publish FIP/BL2 to firmware/ (public raw download)
+        run: |
+          mkdir -p firmware
+          cp src/output/*fip*.bin firmware/pa317m-fip.bin
+          cp src/output/*bl2*.bin firmware/pa317m-bl2.bin
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            ls -l src/output/
+            sha256sum firmware/pa317m-fip.bin firmware/pa317m-bl2.bin
+          } > firmware/build-info.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware
+          git commit -m "ci: publish pa317m fip/bl2 for $GITHUB_SHA" || echo "no changes"
+          git push
