@@ -60,15 +60,33 @@ jobs:
       - name: Publish FIP/BL2 to firmware-dhcpd/ (public raw download)
         run: |
           mkdir -p firmware-dhcpd
-          cp src/output/*fip*.bin firmware-dhcpd/pa317m-fip-dhcpd.bin
-          cp src/output/*bl2*.bin firmware-dhcpd/pa317m-bl2-dhcpd.bin
+          # build.sh 产出的 FIP 是 *.bin，BL2 是 *.img（不是 .bin）
+          fip_src=$(ls src/output/*fip*.bin 2>/dev/null | head -1 || true)
+          if [ -z "$fip_src" ]; then
+            echo "找不到 FIP 产物"
+            ls -l src/output/
+            exit 1
+          fi
+          cp "$fip_src" firmware-dhcpd/pa317m-fip-dhcpd.bin
+
+          bl2_src=$(ls src/output/*bl2* 2>/dev/null | head -1 || true)
+          if [ -n "$bl2_src" ]; then
+            cp "$bl2_src" firmware-dhcpd/pa317m-bl2-dhcpd.img
+          else
+            echo "BL2 未生成，跳过（不影响 FIP 发布）"
+          fi
+
           {
             echo "source: https://github.com/Yuzhii0718/bl-mt798x-dhcpd (U-Boot 2025)"
             echo "commit: $GITHUB_SHA"
             echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             ls -l src/output/
-            sha256sum firmware-dhcpd/pa317m-fip-dhcpd.bin firmware-dhcpd/pa317m-bl2-dhcpd.bin
+            sha256sum firmware-dhcpd/pa317m-fip-dhcpd.bin
+            if [ -f firmware-dhcpd/pa317m-bl2-dhcpd.img ]; then
+              sha256sum firmware-dhcpd/pa317m-bl2-dhcpd.img
+            fi
           } > firmware-dhcpd/build-info.txt
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add firmware-dhcpd
