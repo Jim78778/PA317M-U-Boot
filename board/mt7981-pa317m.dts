@@ -89,6 +89,15 @@
  *   - 原厂 U-Boot 同样只让 2.5G 口工作（Web failsafe 必须插 2.5G 口）。
  * 因此这里改为驱动 gmac1 + EN8811H：U-Boot 自带 MD32 固件（EthMD32.dm/DSP），
  * 接口固定 2500base-x，Web failsafe 走 2.5G 口访问 192.168.1.1。
+ *
+ * 关键坑：phylib 的 phy_connect_fixed() 在 CONFIG_PHY_FIXED 打开且有 fixed-link
+ * 子节点时优先返回“固定 PHY”，根本不会去看 phy-handle，于是
+ *   1) EN8811H 驱动不 probe、en8811h_config() 不执行 -> MD32 固件从未加载；
+ *   2) phy 节点的 reset-gpios 也没人去释放 -> PHY 一直趴在复位里，
+ *      实测 mii read f 2/3 全 0，手动 gpio clear/set 14 之后才读到 03A2/A411。
+ * 处理办法：defconfig 关掉 CONFIG_PHY_FIXED（真 PHY 才会被 connect 并加载固件），
+ * MAC 侧仍靠 fixed-link 走强制 2500base-x；GPIO14 复位改用 gpio-hog 在 GPIO
+ * 控制器 bind 时就拉高（早于 eth_initialize），把复位释放这件事从 phylib 手里拿出来。
  */
 &eth {
 	status = "okay";
@@ -104,12 +113,19 @@
 	};
 
 	phy5: eth-phy@f {
-		/* Airoha EN8811H, PHY ID 0x03a2a411，reset GPIO 14（低有效） */
+		/* Airoha EN8811H, PHY ID 0x03a2a411, MDIO 0x0f */
 		compatible = "ethernet-phy-id03a2.a411";
 		reg = <0x0f>;
-		reset-gpios = <&gpio 14 GPIO_ACTIVE_LOW>;
-		reset-assert-us = <600>;
-		reset-deassert-us = <1000>;
+	};
+};
+
+/* EN8811H 硬复位脚 GPIO14（低有效）：hog 成 output-high 即退出复位 */
+&gpio {
+	en8811h_reset {
+		gpio-hog;
+		gpios = <14 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "en8811h-reset";
 	};
 };
 
