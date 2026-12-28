@@ -35,6 +35,10 @@ jobs:
           cp board-dhcpd/mt7981_pa317m_defconfig src/uboot-mtk-20250711/configs/mt7981_pa317m_defconfig
           cp board-dhcpd/mt7981_pa317m_atf_defconfig src/atf-20240117-bacca82a8/configs/mt7981_pa317m_defconfig
 
+      - name: Patch bootmenu: hold reset 3s -> Web failsafe
+        run: |
+          python3 board-dhcpd/patch_bootmenu_button.py src/uboot-mtk-20250711/board/mediatek/common/cmd_mtkautoboot.c
+
       - name: Fix ATF cross toolchain in upstream build.sh
         run: |
           python3 board-dhcpd/patch_build_sh.py src/build.sh
