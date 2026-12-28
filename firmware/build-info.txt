@@ -1,7 +1,7 @@
-commit: cb64708f67804f0fbb22f5773d1c21a436953dcb
-built: 2026-12-28T09:01:02Z
+commit: e1ef2dd16d1b8a17f4ad382df82b8791fb11efcb
+built: 2026-12-28T09:11:19Z
 total 1144
--rw-r--r-- 1 runner runner 238432 Dec 28 09:01 mt7981_pa317m-bl2.bin
--rw-r--r-- 1 runner runner 928625 Dec 28 09:01 mt7981_pa317m-fip-fixed-parts.bin
-0f2bcc40fe0bbfabe191749b46d106d5a3883f2b5e062cbcc629eaf7d2658d14  firmware/pa317m-fip.bin
-2b0a2c733402557354e2b48c0e7d857fb0b60089be8e00154dfcc547de4dc1af  firmware/pa317m-bl2.bin
+-rw-r--r-- 1 runner runner 238432 Dec 28 09:11 mt7981_pa317m-bl2.bin
+-rw-r--r-- 1 runner runner 928641 Dec 28 09:11 mt7981_pa317m-fip-fixed-parts.bin
+52f659a5578a747240e9160457fd65835d030cff7374b473a62546d53b1f0e9d  firmware/pa317m-fip.bin
+c479259670b80ecf57eb3500aebaa86ca3472c1ee1b8b6bc74caf1fa3cae7833  firmware/pa317m-bl2.bin
