@@ -1,0 +1,76 @@
+name: Build PA317M U-Boot (Yuzhii dhcpd fork / U-Boot 2025)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "board-dhcpd/**"
+      - ".github/workflows/build-uboot-dhcpd.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout build project
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc-aarch64-linux-gnu flex bison libssl-dev \
+            device-tree-compiler python3 swig bc libgnutls28-dev uuid-dev \
+            nodejs npm qemu-user-static
+
+      - name: Clone Yuzhii0718/bl-mt798x-dhcpd (U-Boot 2025 + DHCPD + new web UI)
+        run: |
+          git clone --depth 1 https://github.com/Yuzhii0718/bl-mt798x-dhcpd.git src
+
+      - name: Add PA317M board files
+        run: |
+          cp board-dhcpd/mt7981-pa317m.dts src/uboot-mtk-20250711/arch/arm/dts/mt7981-pa317m.dts
+          cp board-dhcpd/mt7981_pa317m_defconfig src/uboot-mtk-20250711/configs/mt7981_pa317m_defconfig
+          cp board-dhcpd/mt7981_pa317m_atf_defconfig src/atf-20240117-bacca82a8/configs/mt7981_pa317m_defconfig
+
+      - name: Fix ATF cross toolchain in upstream build.sh
+        run: |
+          python3 board-dhcpd/patch_build_sh.py src/build.sh
+
+      - name: Build U-Boot + ATF
+        working-directory: src
+        run: |
+          chmod +x build.sh
+          CROSS_COMPILE=aarch64-linux-gnu- SOC=mt7981 BOARD=pa317m COPY_BL2=1 ./build.sh
+
+      - name: Show artifacts
+        run: |
+          ls -l src/output/
+          sha256sum src/output/* || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pa317m-uboot-dhcpd
+          path: src/output/*
+          if-no-files-found: error
+
+      - name: Publish FIP/BL2 to firmware-dhcpd/ (public raw download)
+        run: |
+          mkdir -p firmware-dhcpd
+          cp src/output/*fip*.bin firmware-dhcpd/pa317m-fip-dhcpd.bin
+          cp src/output/*bl2*.bin firmware-dhcpd/pa317m-bl2-dhcpd.bin
+          {
+            echo "source: https://github.com/Yuzhii0718/bl-mt798x-dhcpd (U-Boot 2025)"
+            echo "commit: $GITHUB_SHA"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            ls -l src/output/
+            sha256sum firmware-dhcpd/pa317m-fip-dhcpd.bin firmware-dhcpd/pa317m-bl2-dhcpd.bin
+          } > firmware-dhcpd/build-info.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware-dhcpd
+          git commit -m "ci(dhcpd): publish pa317m fip/bl2 for $GITHUB_SHA" || echo "no changes"
+          git push
