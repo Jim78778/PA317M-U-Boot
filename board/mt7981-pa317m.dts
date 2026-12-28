@@ -78,25 +78,38 @@
 };
 
 /*
- * PA317M: gmac0 = LAN, SGMII -> Airoha EN8801SC (PHY addr 0x18, reset GPIO 39)
- *         gmac1 = WAN, 2500base-x fixed-link -> Realtek EN8811H
- * U-Boot only drives one gmac; use gmac0 so the Web failsafe is reachable on
- * the 1G LAN port (192.168.1.1).
+ * PA317M 网络口布局：
+ *   gmac0 / sgmiisys0 -> Airoha EN8801SC 1G（PHY 0x18，reset GPIO 39，板上 pn_swap）
+ *   gmac1 / sgmiisys1 -> Airoha EN8811H 2.5G（PHY 0x0f，reset GPIO 14）
+ *
+ * 实测结论（原厂 U-Boot + Linux 启动日志对照）：
+ *   - Linux 里 EN8801SC 要跑完 Phase1 + Phase2 才 Link Up，U-Boot 的 EN8801S
+ *     驱动只做到基础初始化，SGMII PCS(0x10060000) 的 LINK 位永远不置 1，
+ *     强制置位后 TX 立刻卡死，说明 PHY 侧 SerDes 没真正发 SGMII。
+ *   - 原厂 U-Boot 同样只让 2.5G 口工作（Web failsafe 必须插 2.5G 口）。
+ * 因此这里改为驱动 gmac1 + EN8811H：U-Boot 自带 MD32 固件（EthMD32.dm/DSP），
+ * 接口固定 2500base-x，Web failsafe 走 2.5G 口访问 192.168.1.1。
  */
 &eth {
 	status = "okay";
-	mediatek,gmac-id = <0>;
-	mediatek,sgmiisys = <&sgmiisys0>;
-	phy-mode = "sgmii";
-	phy-handle = <&phy0>;
+	mediatek,gmac-id = <1>;
+	mediatek,sgmiisys = <&sgmiisys1>;
+	phy-mode = "2500base-x";
+	phy-handle = <&phy5>;
 
-	phy0: eth-phy@18 {
-		/* Airoha EN8801S U-Boot driver uid=0x03a29461, mask=0x0ffffff0 */
-		compatible = "ethernet-phy-id03a2.9461";
-		reg = <0x18>;
-		reset-gpios = <&gpio 39 GPIO_ACTIVE_LOW>;
+	fixed-link {
+		speed = <2500>;
+		full-duplex;
+		pause;
+	};
+
+	phy5: eth-phy@f {
+		/* Airoha EN8811H, PHY ID 0x03a2a411，reset GPIO 14（低有效） */
+		compatible = "ethernet-phy-id03a2.a411";
+		reg = <0x0f>;
+		reset-gpios = <&gpio 14 GPIO_ACTIVE_LOW>;
 		reset-assert-us = <600>;
-		reset-deassert-us = <20000>;
+		reset-deassert-us = <1000>;
 	};
 };
 
