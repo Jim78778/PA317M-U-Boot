@@ -91,17 +91,17 @@
  * 接口固定 2500base-x，Web failsafe 走 2.5G 口访问 192.168.1.1。
  *
  * 关键坑 1：phylib 的 phy_connect_fixed() 在 CONFIG_PHY_FIXED 打开且有 fixed-link
- * 子节点时优先返回“固定 PHY”，根本不会看 phy-handle，于是 EN8811H 驱动不 probe、
+ * 子节点时优先返回“固定 PHY”，根本不会看 phy-handle，EN8811H 驱动不 probe、
  * en8811h_config() 不执行，MD32 固件从未加载。处理：defconfig 关 CONFIG_PHY_FIXED，
  * MAC 侧仍靠 fixed-link 走强制 2500base-x。
  *
  * 关键坑 2：phylib 不处理 PHY 节点的 reset-gpios，GPIO14 不复位释放则 PHY 一直
- * 趴在复位里（mii read f 2/3 全 0；手动 gpio clear/set 14 才读到 03A2/A411），
+ * 趴在复位里（mii read f 2/3 全 0；手动 gpio clear/set 14 才读得到 03A2/A411），
  * 探针阶段报 “en8811h_wait_mcu_ready failed: -110 / MCU not ready: 0x0”。
- * 处理：gpio-hog 在 GPIO 控制器 bind 时就把 GPIO14 拉高。注意 U-Boot 的
- * gpio_post_bind 只扫描 *GPIO 设备节点本身的直接子节点*，而 MT7981 的 gpio 设备
- * 就是 pinctrl@11d00000（gpio-controller 子节点不是设备），所以 hog 必须直接写在
- * &pinctrl 里，写进 &gpio 不会生效。
+ * gpio-hog 也靠不住：U-Boot 的 gpio_post_bind 只扫描 GPIO 设备节点直接子节点，
+ * 而 MT7981 的 gpio 设备是 pinctrl@11d00000（gpio-controller 子节点不是设备），
+ * 写进 &gpio 或 &pinctrl 都没生效。最终改用 mtk_eth 补丁 + "phy-reset-gpios"
+ * （见 board/pa317m_mtk_eth_phy_reset.py）：of_to_plat 时就把引脚拉高。
  */
 &eth {
 	status = "okay";
@@ -109,6 +109,8 @@
 	mediatek,sgmiisys = <&sgmiisys1>;
 	phy-mode = "2500base-x";
 	phy-handle = <&phy5>;
+	/* EN8811H 硬复位（低有效），由 mtk_eth 补丁拉高释放 */
+	phy-reset-gpios = <&gpio 14 GPIO_ACTIVE_HIGH>;
 
 	fixed-link {
 		speed = <2500>;
@@ -124,14 +126,6 @@
 };
 
 &pinctrl {
-	/* EN8811H 硬复位脚 GPIO14（低有效）：hog 成 output-high 即退出复位 */
-	en8811h_reset {
-		gpio-hog;
-		gpios = <&gpio 14 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "en8811h-reset";
-	};
-
 	spi_flash_pins: spi0-pins-func-1 {
 		mux {
 			function = "flash";
