@@ -1,0 +1,8 @@
+source: https://github.com/Yuzhii0718/bl-mt798x-dhcpd (U-Boot 2025)
+commit: 71902c05f7bfd50c6f0575f429e0afff5b6752b4
+built: 2026-12-28T11:42:16Z
+total 1372
+-rw-r--r-- 1 runner runner  242528 Dec 28 11:42 bl2-mt7981_pa317m_2025_md5-18f2caa5b041391a8d4a8787417bcbd4.img
+-rw-r--r-- 1 runner runner 1156268 Dec 28 11:42 fip-mt7981_pa317m_2025-Yuzhii-dhcpd-fixed-parts_md5-35fc8e5e45e35cd222769f89e9bef225.bin
+9c6fb7777416fb83e09cc291dfa5303997c4ee098e568c3e451fd6d6dfc943eb  firmware-dhcpd/pa317m-fip-dhcpd.bin
+97db735512f1fae986944bc5551829903a4e49f5e97bc9d4b99f01d850e0a9ee  firmware-dhcpd/pa317m-bl2-dhcpd.img
